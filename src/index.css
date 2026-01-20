@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* C'est ici qu'on définit les couleurs persos en v4 */
+@theme {
+  --color-shifters-dark: #1e293b; /* Bleu nuit très foncé */
+  --color-shifters-primary: #10b981; /* Vert émeraude */
+  --color-shifters-light: #f1f5f9; /* Gris très clair (presque blanc) */
+  --font-sans: "Inter", "system-ui", sans-serif;
+}
+
+/* On force la couleur de texte de base ici pour éviter le blanc sur blanc */
+body {
+  background-color: var(--color-shifters-light);
+  color: #334155; /* Gris foncé (Slate-700) pour être sûr que c'est lisible */
+  font-family: var(--font-sans);
+}
+
+/* Petits ajustements pour que ce soit beau */
+h1,
+h2,
+h3,
+h4 {
+  color: var(--color-shifters-dark);
+}
