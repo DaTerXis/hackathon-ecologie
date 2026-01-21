@@ -388,7 +388,7 @@ const Home = () => {
                   title="Score Global"
                   value={selectedCity.score}
                   color="bg-slate-800 text-slate-800"
-                  description="Moyenne pondérée des 3 indicateurs."
+                  description="Moyenne pondérée des 3 indicateurs clés de la transition."
                   source="Calcul EcoPolis"
                 />
                 <IndicatorCard
@@ -396,7 +396,7 @@ const Home = () => {
                   title="Sobriété Énergie"
                   value={selectedCity.energy}
                   color="bg-yellow-500 text-yellow-500"
-                  description="Conso élec / habitant."
+                  description="Consommation d'électricité annuelle rapportée au nombre d'habitants. Plus c'est bas, mieux c'est."
                   source="Agence ORE (2025)"
                 />
                 <IndicatorCard
@@ -404,7 +404,7 @@ const Home = () => {
                   title="Qualité de l'Air"
                   value={selectedCity.mobility}
                   color="bg-blue-500 text-blue-500"
-                  description="Indice de pollution."
+                  description="Indice de pollution atmosphérique (Particules fines, Ozone)."
                   source="Donnée Simulée"
                 />
                 <IndicatorCard
@@ -412,7 +412,7 @@ const Home = () => {
                   title="Eau & Biodiversité"
                   value={selectedCity.biodiversity}
                   color="bg-green-500 text-green-500"
-                  description="Qualité de l'eau."
+                  description="Conformité des prélèvements d'eau potable (Bactériologie)."
                   source="Donnée Simulée"
                 />
               </div>
