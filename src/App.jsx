@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -18,6 +18,8 @@ import {
   BookOpen,
   Database,
   Send,
+  AlertTriangle,
+  Users,
 } from "lucide-react";
 import {
   BarChart,
@@ -29,18 +31,6 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-
-// --- DONNÉES SIMULÉES ---
-const MOCK_DATA = [
-  { name: "Nantes", score: 85, mobility: 90, energy: 75, biodiversity: 80 },
-  { name: "Bordeaux", score: 78, mobility: 85, energy: 60, biodiversity: 90 },
-  { name: "Lyon", score: 72, mobility: 95, energy: 50, biodiversity: 65 },
-  { name: "Paris", score: 68, mobility: 98, energy: 40, biodiversity: 50 },
-  { name: "Strasbourg", score: 82, mobility: 92, energy: 70, biodiversity: 75 },
-  { name: "Grenoble", score: 88, mobility: 85, energy: 85, biodiversity: 85 },
-  { name: "Marseille", score: 65, mobility: 60, energy: 70, biodiversity: 65 },
-  { name: "Lille", score: 74, mobility: 80, energy: 65, biodiversity: 70 },
-];
 
 // --- COMPOSANT HEADER ---
 const Header = () => {
@@ -117,7 +107,7 @@ const IndicatorCard = ({ icon, title, value, color, max = 100 }) => {
   );
 };
 
-// --- PAGE : MANIFESTE ---
+// --- PAGES STATIQUES ---
 const Manifesto = () => (
   <div className="container mx-auto px-4 py-16 max-w-4xl">
     <div className="bg-white rounded-3xl shadow-xl p-10 border border-slate-100">
@@ -128,30 +118,23 @@ const Manifesto = () => (
       <div className="prose prose-lg text-slate-600 space-y-6">
         <p className="lead text-xl font-medium text-slate-800">
           À l'approche des élections municipales de 2026, EcoPolis s'associe à
-          The Shifters et Epitech pour réinventer le débat citoyen.
+          The Shifters pour réinventer le débat citoyen.
         </p>
         <p>
           Notre mission : mesurer, visualiser et comparer les actions
-          environnementales.
+          environnementales via l'Open Data.
         </p>
-        <div className="bg-emerald-50 p-6 rounded-xl mt-8 border border-emerald-100 text-emerald-800 italic font-medium">
-          "Le numérique au service de la transition écologique."
-        </div>
       </div>
     </div>
   </div>
 );
 
-// --- PAGE : DONNÉES ---
 const DataSources = () => (
   <div className="container mx-auto px-4 py-16">
     <div className="bg-white rounded-3xl shadow-xl p-10 border border-slate-100">
-      <div className="flex items-center gap-3 mb-8">
-        <Database className="text-emerald-600" size={32} />
-        <h2 className="text-4xl font-extrabold text-slate-900">
-          Sources de Données 2026
-        </h2>
-      </div>
+      <h2 className="text-4xl font-extrabold text-slate-900 mb-8 flex items-center gap-3">
+        <Database className="text-emerald-600" /> Sources de Données
+      </h2>
       <table className="w-full text-left border-collapse">
         <thead>
           <tr className="bg-slate-50 border-b border-slate-200">
@@ -179,30 +162,17 @@ const DataSources = () => (
               </span>
             </td>
           </tr>
-          <tr className="border-b border-slate-100">
-            <td className="p-4 font-bold text-green-600">Biodiversité</td>
-            <td className="p-4">INPN</td>
-            <td className="p-4">
-              <span className="bg-purple-100 text-purple-700 px-2 py-1 rounded text-xs font-bold">
-                SCIENTIFIQUE
-              </span>
-            </td>
-          </tr>
         </tbody>
       </table>
     </div>
   </div>
 );
 
-// --- PAGE : ACTION ---
 const Action = () => (
   <div className="container mx-auto px-4 py-16 max-w-3xl">
     <div className="bg-slate-900 rounded-3xl shadow-xl p-10 text-white text-center">
       <Send className="mx-auto text-emerald-500 mb-6" size={48} />
       <h2 className="text-4xl font-extrabold mb-4">Passez à l'action</h2>
-      <p className="text-slate-300 text-lg mb-8">
-        Rejoignez le mouvement pour 2026.
-      </p>
       <button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg transition-colors">
         Je participe
       </button>
@@ -210,45 +180,80 @@ const Action = () => (
   </div>
 );
 
-// --- PAGE : ACCUEIL (DASHBOARD) ---
+// --- PAGE D'ACCUEIL (LOGIQUE PRINCIPALE) ---
 const Home = () => {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCity, setSelectedCity] = useState(MOCK_DATA[0]);
+  const [cities, setCities] = useState([]);
+  const [selectedCity, setSelectedCity] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
 
-  const filteredData = MOCK_DATA.filter((city) =>
-    city.name.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
-  const displayData = filteredData.length > 0 ? filteredData : MOCK_DATA;
+  // APPEL API BACKEND (Connexion temps réel)
+  useEffect(() => {
+    // Si la recherche est vide, on nettoie tout
+    if (!searchTerm) {
+      setCities([]);
+      setSelectedCity(null);
+      return;
+    }
+
+    const fetchCities = async () => {
+      setLoading(true);
+      setError(false);
+      try {
+        // Connexion à ton backend Python local (port 8000)
+        const response = await fetch(
+          `http://127.0.0.1:8000/cities?search=${searchTerm}`,
+        );
+
+        if (!response.ok) throw new Error("Erreur réseau");
+
+        const data = await response.json();
+        setCities(data);
+
+        // Logique de sélection automatique
+        if (data.length > 0) {
+          // Si on trouve des villes, on sélectionne la première par défaut
+          setSelectedCity(data[0]);
+        } else {
+          // Si on ne trouve RIEN, on désélectionne la ville actuelle pour ne pas induire en erreur
+          setSelectedCity(null);
+        }
+      } catch (err) {
+        console.error("Erreur connexion backend:", err);
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // Debounce : on attend 400ms après la frappe avant de lancer la requête
+    const timer = setTimeout(() => {
+      fetchCities();
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   const handleSearch = (e) => {
-    const term = e.target.value;
-    setSearchTerm(term);
-    const exactMatch = MOCK_DATA.find(
-      (c) => c.name.toLowerCase() === term.toLowerCase(),
-    );
-    if (exactMatch) setSelectedCity(exactMatch);
+    setSearchTerm(e.target.value);
   };
 
   return (
     <main className="flex-grow bg-slate-50">
-      {/* HERO SECTION CORRIGÉE : Fond CLAIR et Texte SOMBRE */}
+      {/* HERO SECTION : Design corrigé (Fond blanc / Texte sombre) */}
       <section className="bg-white border-b border-slate-200 pt-20 pb-24 px-4 text-center relative overflow-hidden">
-        {/* Déco d'arrière plan subtile */}
         <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-[800px] h-[800px] bg-emerald-500 opacity-5 rounded-full -translate-y-1/2 blur-3xl pointer-events-none"></div>
-
         <div className="max-w-4xl mx-auto relative z-10">
           <span className="inline-block py-1 px-3 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold mb-6">
             HACKATHON THE SHIFTERS 2026
           </span>
-
-          {/* TITRE : Couleur forcée en Slate-900 (Noir doux) */}
           <h2 className="text-4xl md:text-6xl font-extrabold mb-6 tracking-tight leading-tight text-slate-900">
             Évaluez l'impact écologique <br /> de votre commune
           </h2>
-
           <p className="text-slate-600 mb-10 text-lg md:text-xl max-w-2xl mx-auto font-light">
-            EcoPolis analyse les données de mobilité, d'énergie et de
-            biodiversité pour éclairer le vote municipal.
+            Données en temps réel (API Géo) sur la mobilité, l'énergie et la
+            biodiversité.
           </p>
 
           {/* Barre de recherche */}
@@ -270,141 +275,211 @@ const Home = () => {
 
       {/* DASHBOARD SECTION */}
       <section className="container mx-auto px-4 -mt-10 relative z-20 mb-20">
-        <div className="bg-white rounded-3xl shadow-xl p-8 mb-12 border border-slate-200">
-          <div className="flex flex-col md:flex-row justify-between items-center mb-10 pb-6 border-b border-slate-100">
-            <div className="text-center md:text-left">
-              <div className="flex items-center justify-center md:justify-start gap-2 text-emerald-600 font-bold mb-1">
-                <MapPin size={18} />
-                <span className="uppercase tracking-wide text-xs">
-                  Analyse Détaillée
-                </span>
-              </div>
-              <h2 className="text-4xl font-extrabold text-slate-900">
-                {selectedCity.name}
-              </h2>
-            </div>
-            <div className="mt-4 md:mt-0">
-              <select
-                className="bg-slate-50 border border-slate-200 text-slate-700 font-medium rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block w-full p-2.5 outline-none cursor-pointer"
-                onChange={(e) => {
-                  const city = MOCK_DATA.find((c) => c.name === e.target.value);
-                  if (city) setSelectedCity(city);
-                }}
-                value={selectedCity.name}
-              >
-                {MOCK_DATA.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {/* ÉTAT : CHARGEMENT */}
+        {loading && (
+          <div className="bg-white p-12 rounded-3xl shadow-xl border border-slate-200 text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-4"></div>
+            <p className="text-slate-500 font-medium">
+              Récupération des données...
+            </p>
           </div>
+        )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <IndicatorCard
-              icon={BarChart3}
-              title="Score Global"
-              value={selectedCity.score}
-              color="bg-slate-800 text-slate-800"
-            />
-            <IndicatorCard
-              icon={Bike}
-              title="Mobilité Douce"
-              value={selectedCity.mobility}
-              color="bg-blue-500 text-blue-500"
-            />
-            <IndicatorCard
-              icon={Wind}
-              title="Sobriété Énergie"
-              value={selectedCity.energy}
-              color="bg-yellow-500 text-yellow-500"
-            />
-            <IndicatorCard
-              icon={TreeDeciduous}
-              title="Biodiversité"
-              value={selectedCity.biodiversity}
-              color="bg-green-500 text-green-500"
-            />
+        {/* ÉTAT : ERREUR SERVEUR */}
+        {error && !loading && (
+          <div className="bg-red-50 p-8 rounded-3xl border border-red-200 text-center text-red-700">
+            <AlertTriangle className="mx-auto mb-2" size={32} />
+            <h3 className="font-bold text-lg">Erreur de connexion</h3>
+            <p>Vérifiez que votre terminal backend tourne bien (port 8000).</p>
           </div>
-        </div>
+        )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 bg-white p-8 rounded-3xl shadow-lg border border-slate-200">
-            <div className="mb-8">
-              <h3 className="text-2xl font-bold text-slate-800">
-                Comparateur National
-              </h3>
+        {/* ÉTAT : AUCUNE VILLE TROUVÉE (Ce que tu voulais !) */}
+        {!loading && !error && cities.length === 0 && searchTerm && (
+          <div className="text-center py-20 bg-white rounded-3xl border border-slate-200 shadow-lg">
+            <div className="inline-block p-4 rounded-full bg-slate-100 mb-4">
+              <Search size={40} className="text-slate-400" />
             </div>
-            <div className="h-[400px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={displayData}
-                  margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#e2e8f0"
-                  />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fill: "#475569" }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: "#94a3b8" }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: "12px",
-                      border: "none",
-                      boxShadow: "0 10px 15px rgba(0,0,0,0.1)",
-                    }}
-                  />
-                  <Bar
-                    dataKey="mobility"
-                    fill="#3b82f6"
-                    name="Mobilité"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="energy"
-                    fill="#eab308"
-                    name="Énergie"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="biodiversity"
-                    fill="#22c55e"
-                    name="Biodiversité"
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <h3 className="text-xl font-bold text-slate-700 mb-2">
+              Aucune ville trouvée
+            </h3>
+            <p className="text-slate-500">
+              Nous n'avons pas trouvé de résultat pour "
+              <span className="font-bold text-slate-900">{searchTerm}</span>".
+            </p>
+            <p className="text-sm text-slate-400 mt-2">
+              Essayez de vérifier l'orthographe.
+            </p>
           </div>
-          <div className="flex flex-col gap-6">
-            <div className="bg-emerald-500 bg-opacity-5 p-8 rounded-3xl border border-emerald-500 border-opacity-20">
-              <div className="flex items-center gap-3 mb-4 text-emerald-600">
-                <Info size={24} />
-                <h3 className="font-bold text-lg">Méthodologie</h3>
+        )}
+
+        {/* ÉTAT : AFFICHAGE DES RÉSULTATS */}
+        {!loading && !error && selectedCity && (
+          <>
+            <div className="bg-white rounded-3xl shadow-xl p-8 mb-12 border border-slate-200">
+              <div className="flex flex-col md:flex-row justify-between items-center mb-10 pb-6 border-b border-slate-100">
+                <div className="text-center md:text-left">
+                  <div className="flex items-center justify-center md:justify-start gap-2 text-emerald-600 font-bold mb-1">
+                    <MapPin size={18} />
+                    <span className="uppercase tracking-wide text-xs">
+                      Données Officielles
+                    </span>
+                  </div>
+                  <h2 className="text-4xl font-extrabold text-slate-900">
+                    {selectedCity.name}
+                  </h2>
+                  {/* AFFICHAGE DE LA POPULATION RÉELLE */}
+                  <div className="flex items-center justify-center md:justify-start gap-2 mt-2 text-slate-500">
+                    <Users size={16} />
+                    <span className="font-medium">
+                      Population : {selectedCity.population?.toLocaleString()}{" "}
+                      habitants
+                    </span>
+                  </div>
+                </div>
+
+                {/* Sélecteur si plusieurs villes portent le même nom */}
+                {cities.length > 1 && (
+                  <div className="mt-4 md:mt-0">
+                    <label className="block text-xs font-bold text-slate-400 mb-1 ml-1">
+                      Villes homonymes
+                    </label>
+                    <select
+                      className="bg-slate-50 border border-slate-200 text-slate-700 font-medium rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block w-full p-2.5 outline-none cursor-pointer"
+                      onChange={(e) => {
+                        const city = cities.find(
+                          (c) => c.name === e.target.value,
+                        ); // Attention: avec des vrais noms, l'ID serait mieux
+                        if (city) setSelectedCity(city);
+                      }}
+                      value={selectedCity.name}
+                    >
+                      {cities.map((c, index) => (
+                        <option key={index} value={c.name}>
+                          {c.name} ({c.population})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
-              <p className="text-sm text-slate-600">
-                Basé sur le référentiel 2026 de l'ADEME.
-              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <IndicatorCard
+                  icon={BarChart3}
+                  title="Score Global"
+                  value={selectedCity.score}
+                  color="bg-slate-800 text-slate-800"
+                />
+                <IndicatorCard
+                  icon={Bike}
+                  title="Mobilité Douce"
+                  value={selectedCity.mobility}
+                  color="bg-blue-500 text-blue-500"
+                />
+                <IndicatorCard
+                  icon={Wind}
+                  title="Sobriété Énergie"
+                  value={selectedCity.energy}
+                  color="bg-yellow-500 text-yellow-500"
+                />
+                <IndicatorCard
+                  icon={TreeDeciduous}
+                  title="Biodiversité"
+                  value={selectedCity.biodiversity}
+                  color="bg-green-500 text-green-500"
+                />
+              </div>
             </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 bg-white p-8 rounded-3xl shadow-lg border border-slate-200">
+                <div className="mb-8">
+                  <h3 className="text-2xl font-bold text-slate-800">
+                    Comparateur National
+                  </h3>
+                </div>
+                <div className="h-[400px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={cities}
+                      margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="#e2e8f0"
+                      />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fill: "#475569" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tick={{ fill: "#94a3b8" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: "12px",
+                          border: "none",
+                          boxShadow: "0 10px 15px rgba(0,0,0,0.1)",
+                        }}
+                      />
+                      <Bar
+                        dataKey="mobility"
+                        fill="#3b82f6"
+                        name="Mobilité"
+                        radius={[4, 4, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="energy"
+                        fill="#eab308"
+                        name="Énergie"
+                        radius={[4, 4, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="biodiversity"
+                        fill="#22c55e"
+                        name="Biodiversité"
+                        radius={[4, 4, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+              <div className="flex flex-col gap-6">
+                <div className="bg-emerald-500 bg-opacity-5 p-8 rounded-3xl border border-emerald-500 border-opacity-20">
+                  <div className="flex items-center gap-3 mb-4 text-emerald-600">
+                    <Info size={24} />
+                    <h3 className="font-bold text-lg">Méthodologie</h3>
+                  </div>
+                  <p className="text-sm text-slate-600">
+                    Scores simulés pour le Hackathon. Données démographiques
+                    réelles (API Géo).
+                  </p>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* ÉTAT INITIAL (RIEN TAPÉ) */}
+        {!loading && !searchTerm && (
+          <div className="text-center py-20 bg-white rounded-3xl border border-slate-200">
+            <p className="text-xl text-slate-500">
+              Tapez le nom d'une ville ci-dessus pour voir son score écologique.
+            </p>
           </div>
-        </div>
+        )}
       </section>
     </main>
   );
 };
 
-// --- APP PRINCIPALE ---
+// --- APP ROUTER ---
 function App() {
   return (
     <Router>
