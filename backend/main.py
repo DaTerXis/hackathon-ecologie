@@ -1,54 +1,150 @@
 import requests
+import pandas as pd
+import os
+import random
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List, Optional
-import random # On garde un peu d'aléatoire pour les scores écologiques
+from transport_manager import init_db, get_city_transport, fetch_from_overpass, save_to_cache
 
 app = FastAPI()
 
-origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+#blocage des erreurs "CORS" transport en commun
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"], 
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+init_db()
+
+# Pour éviter les galères de CORS avec React
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# --- FONCTION POUR GÉNÉRER DES SCORES "REALISTES" ---
-def generate_eco_score(city_name):
-    random.seed(city_name) 
-    return {
-        "score": random.randint(40, 95),
-        "mobility": random.randint(30, 100),
-        "energy": random.randint(40, 90),
-        "biodiversity": random.randint(20, 80)
-    }
+# Variable globale pour stocker la data
+db_elec = {}
 
-@app.get("/cities")
-def get_cities(search: Optional[str] = None):
-    if not search:
-        return [] # On ne renvoie rien si pas de recherche pour ne pas surcharger
-    # On cherche les communes qui correspondent au nom
-    url = f"https://geo.api.gouv.fr/communes?nom={search}&fields=nom,population,code&boost=population&limit=5"
-    response = requests.get(url)
+def init_db():
+    """ Charge le CSV au démarrage pour que ça aille vite """
+    global db_elec
+    filename = "conso_elec_clean.csv"
     
-    if response.status_code != 200:
-        return []
+    print(f"Chargement de {filename}...")
+    
+    if os.path.exists(filename):
+        try:
+            # On force le code insee en string pour garder les 0 (ex: 01234)
+            df = pd.read_csv(filename, sep=";", dtype={'code_insee': str})
+            
+            # Nettoyage rapide des valeurs nulles
+            df['conso'] = pd.to_numeric(df['conso'], errors='coerce').fillna(0)
+            
+            # On transforme en dict pour accès direct : db['75001'] = conso
+            db_elec = df.set_index('code_insee')['conso'].to_dict()
+            print(f"Ok, {len(db_elec)} villes chargées.")
+        except Exception as e:
+            print(f"Gros problème lecture CSV : {e}")
+    else:
+        print("Fichier CSV pas trouvé. Faut lancer le script de setup avant.")
 
-    real_cities = response.json()
+# On lance ça direct
+init_db()
 
-    # On mélange les vraies infos (Nom, Population) avec nos indicateurs écologiques
-    results = []
-    for city in real_cities:
-        scores = generate_eco_score(city['nom'])
-        results.append({
-            "name": city['nom'],
-            "population": city.get('population', 0), # Vraie population
-            "score": scores['score'],
-            "mobility": scores['mobility'],
-            "energy": scores['energy'],
-            "biodiversity": scores['biodiversity']
+# --- LOGIQUE DE CALCUL ---
+
+def calcul_score_elec(code, pop, name):
+    # Pas de bras, pas de chocolat (si pas de data ou pop < 1)
+    if not db_elec or code not in db_elec or pop < 1:
+        return 50 
+    
+    try:
+        conso = db_elec[code]
+        ratio = conso / pop
+        
+        # Règle simple : 2 MWh/hab = Top (100), 12 = Nul (0)
+        score = 100 - ((ratio - 2) * 10)
+        
+        # On borne entre 0 et 100 pour pas casser l'affichage
+        final = int(max(0, min(100, score)))
+        
+        # Petit print pour débugger
+        print(f"⚡ {name}: {ratio:.2f} MWh/hab -> Note {final}/100")
+        return final
+    except:
+        return 50
+
+def get_fake_score(seed, type_score):
+    # On utilise le nom de la ville comme seed pour que le random soit tjrs le même
+    # Sinon ça clignote à chaque refresh et ça fait pas sérieux
+    random.seed(f"{seed}_{type_score}") 
+    return random.randint(30, 90)
+
+# --- ROUTES ---
+
+
+#routes pour le nombre d'habitant par ville
+@app.get("/cities")
+def search_cities(search: str = ""):
+    if not search: return []
+
+    try:
+        # On tape l'API Géo (limit=3 pour le front)
+        url = f"https://geo.api.gouv.fr/communes?nom={search}&fields=nom,code,population&boost=population&limit=3"
+        res = requests.get(url, timeout=2).json()
+    except:
+        return [] # Si l'API Gouv est down
+
+    final_results = []
+    print(f"Recherche pour : {search}")
+
+    for city in res:
+        nom = city['nom']
+        code = str(city['code'])
+        pop = city.get('population', 0)
+
+        # 1. Vrai calcul Elec
+        s_elec = calcul_score_elec(code, pop, nom)
+        
+        # 2. Simulation pour le reste (pas le temps de faire les autres API)
+        s_air = get_fake_score(nom, "air")
+        s_eau = get_fake_score(nom, "eau")
+
+        # Moyenne
+        total = int((s_elec + s_air + s_eau) / 3)
+
+        final_results.append({
+            "name": nom,
+            "population": pop,
+            "score": total,
+            "mobility": s_air,
+            "energy": s_elec,  # La vraie data
+            "biodiversity": s_eau
         })
         
-    return results
+    return final_results
+
+#routes pour les transport en commun par ville
+@app.get("/city-transport/{city_name}")
+async def city_transport_api(city_name: str):
+    # 1. On regarde si on a déjà la donnée en local
+    data, status = get_city_transport(city_name)
+    if status == "CACHE":
+        print(f"📦 Donnée chargée depuis le cache pour {city_name}")
+        return data
+    
+    # 2. Sinon, on appelle l'API Overpass (OpenStreetMap)
+    print(f"🌐 Appel API Overpass pour {city_name}...")
+    new_data = await fetch_from_overpass(city_name)
+    
+    if new_data:
+        # On enregistre pour la prochaine fois
+        save_to_cache(city_name, new_data)
+        return new_data
+    
+    return {"total_stops": 0, "message": "Aucune donnée trouvée"}

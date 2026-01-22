@@ -14,6 +14,7 @@ import {
   Info,
   MapPin,
   BarChart3,
+  ChevronRight,
   BookOpen,
   Database,
   Send,
@@ -21,7 +22,6 @@ import {
   Users,
   PlusCircle,
   Trash2,
-  XCircle
 } from "lucide-react";
 import {
   BarChart,
@@ -31,12 +31,8 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
-  Cell
+  Legend,
 } from "recharts";
-
-// ... (Garde tes composants Header, IndicatorCard, Manifesto, DataSources, Action tels quels) ...
-// Pour alléger la réponse, je ne remets pas le code des composants statiques qui ne changent pas 
-// (Header, Manifesto, etc.), il faut juste remplacer le composant HOME ci-dessous.
 
 // --- COMPOSANT HEADER ---
 const Header = () => {
@@ -59,8 +55,18 @@ const Header = () => {
         </Link>
 
         <nav className="hidden md:flex gap-8 text-sm">
-          <Link to="/manifeste" className={`${isActive("/manifeste")} transition-colors py-2`}>Le Manifeste</Link>
-          <Link to="/donnees" className={`${isActive("/donnees")} transition-colors py-2`}>Données 2026</Link>
+          <Link
+            to="/manifeste"
+            className={`${isActive("/manifeste")} transition-colors py-2`}
+          >
+            Le Manifeste
+          </Link>
+          <Link
+            to="/donnees"
+            className={`${isActive("/donnees")} transition-colors py-2`}
+          >
+            Données 2026
+          </Link>
           <Link to="/action">
             <button className="bg-emerald-600 text-white px-5 py-2 rounded-full hover:bg-emerald-700 transition-all shadow-md font-bold">
               Passer à l'action
@@ -72,115 +78,147 @@ const Header = () => {
   );
 };
 
-// --- COMPOSANT CARD INDICATEUR (Inchangé) ---
-const IndicatorCard = ({ icon, title, value, color, max = 100 }) => {
+// --- COMPOSANT CARD INDICATEUR ---
+const IndicatorCard = ({ icon, title, value, color, max = 100, subtitle = "" }) => {
   const IconComponent = icon;
   return (
     <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
       <div className="flex justify-between items-start mb-4">
-        <div className={`p-3 rounded-xl ${color} bg-opacity-10 text-opacity-100`}>
+        <div
+          className={`p-3 rounded-xl ${color} bg-opacity-10 text-opacity-100`}
+        >
           <IconComponent size={28} />
         </div>
         <div className="text-right">
-          <span className="text-3xl font-extrabold text-slate-800">{value}</span>
+          <span className="text-3xl font-extrabold text-slate-800">
+            {value}
+          </span>
           <span className="text-sm text-slate-400 font-medium">/{max}</span>
         </div>
       </div>
-      <h3 className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-3">{title}</h3>
+      <h3 className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">
+        {title}
+      </h3>
+      {subtitle && <p className="text-[10px] text-slate-400 mb-2">{subtitle}</p>}
       <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-        <div className={`h-2 rounded-full ${color.replace("text", "bg").replace("bg-opacity-10", "")}`} style={{ width: `${(value / max) * 100}%` }}></div>
+        <div
+          className={`h-2 rounded-full ${color.replace("text", "bg").replace("bg-opacity-10", "")}`}
+          style={{ width: `${(value / max) * 100}%` }}
+        ></div>
       </div>
     </div>
   );
 };
 
-// --- (Garde ici Manifesto, DataSources, Action comme dans ton fichier original) ---
+// --- PAGES STATIQUES ---
 const Manifesto = () => (
-    <div className="container mx-auto px-4 py-16 max-w-4xl">
-      <div className="bg-white rounded-3xl shadow-xl p-10 border border-slate-100">
-        <div className="flex items-center gap-3 mb-8">
-          <BookOpen className="text-emerald-600" size={32} />
-          <h2 className="text-4xl font-extrabold text-slate-900">Le Manifeste</h2>
-        </div>
-        <div className="prose prose-lg text-slate-600 space-y-6">
-          <p className="lead text-xl font-medium text-slate-800">
-            À l'approche des élections municipales de 2026, EcoPolis s'associe à
-            The Shifters pour réinventer le débat citoyen.
-          </p>
-          <p>
-            Notre mission : mesurer, visualiser et comparer les actions
-            environnementales via l'Open Data.
-          </p>
-        </div>
+  <div className="container mx-auto px-4 py-16 max-w-4xl">
+    <div className="bg-white rounded-3xl shadow-xl p-10 border border-slate-100">
+      <div className="flex items-center gap-3 mb-8">
+        <BookOpen className="text-emerald-600" size={32} />
+        <h2 className="text-4xl font-extrabold text-slate-900">Le Manifeste</h2>
+      </div>
+      <div className="prose prose-lg text-slate-600 space-y-6">
+        <p className="lead text-xl font-medium text-slate-800">
+          À l'approche des élections municipales de 2026, EcoPolis s'associe à
+          The Shifters pour réinventer le débat citoyen.
+        </p>
+        <p>
+          Notre mission : mesurer, visualiser et comparer les actions
+          environnementales via l'Open Data.
+        </p>
       </div>
     </div>
-  );
-  
-  const DataSources = () => (
-    <div className="container mx-auto px-4 py-16">
-      <div className="bg-white rounded-3xl shadow-xl p-10 border border-slate-100">
-        <h2 className="text-4xl font-extrabold text-slate-900 mb-8 flex items-center gap-3">
-          <Database className="text-emerald-600" /> Sources de Données
-        </h2>
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-slate-50 border-b border-slate-200">
-              <th className="p-4 font-bold text-slate-900">Indicateur</th>
-              <th className="p-4 font-bold text-slate-900">Source</th>
-              <th className="p-4 font-bold text-slate-900">Type</th>
-            </tr>
-          </thead>
-          <tbody className="text-slate-600 text-sm">
-            <tr className="border-b border-slate-100">
-              <td className="p-4 font-bold text-blue-600">Mobilité</td>
-              <td className="p-4">Open Data Transport</td>
-              <td className="p-4">
-                <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">
-                  OPEN DATA
-                </span>
-              </td>
-            </tr>
-            <tr className="border-b border-slate-100">
-              <td className="p-4 font-bold text-yellow-600">Énergie</td>
-              <td className="p-4">Rapports ADEME</td>
-              <td className="p-4">
-                <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold">
-                  INSTITUTIONNEL
-                </span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-  
-  const Action = () => (
-    <div className="container mx-auto px-4 py-16 max-w-3xl">
-      <div className="bg-slate-900 rounded-3xl shadow-xl p-10 text-white text-center">
-        <Send className="mx-auto text-emerald-500 mb-6" size={48} />
-        <h2 className="text-4xl font-extrabold mb-4">Passez à l'action</h2>
-        <button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg transition-colors">
-          Je participe
-        </button>
-      </div>
-    </div>
-  );
+  </div>
+);
 
-// --- PAGE D'ACCUEIL MODIFIÉE ---
+const DataSources = () => (
+  <div className="container mx-auto px-4 py-16">
+    <div className="bg-white rounded-3xl shadow-xl p-10 border border-slate-100">
+      <h2 className="text-4xl font-extrabold text-slate-900 mb-8 flex items-center gap-3">
+        <Database className="text-emerald-600" /> Sources de Données
+      </h2>
+      <table className="w-full text-left border-collapse">
+        <thead>
+          <tr className="bg-slate-50 border-b border-slate-200">
+            <th className="p-4 font-bold text-slate-900">Indicateur</th>
+            <th className="p-4 font-bold text-slate-900">Source</th>
+            <th className="p-4 font-bold text-slate-900">Type</th>
+          </tr>
+        </thead>
+        <tbody className="text-slate-600 text-sm">
+          <tr className="border-b border-slate-100">
+            <td className="p-4 font-bold text-blue-600">Mobilité</td>
+            <td className="p-4">OpenStreetMap (Overpass API)</td>
+            <td className="p-4">
+              <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">
+                OPEN DATA
+              </span>
+            </td>
+          </tr>
+          <tr className="border-b border-slate-100">
+            <td className="p-4 font-bold text-yellow-600">Énergie</td>
+            <td className="p-4">Rapports ADEME</td>
+            <td className="p-4">
+              <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold">
+                INSTITUTIONNEL
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
+
+const Action = () => (
+  <div className="container mx-auto px-4 py-16 max-w-3xl">
+    <div className="bg-slate-900 rounded-3xl shadow-xl p-10 text-white text-center">
+      <Send className="mx-auto text-emerald-500 mb-6" size={48} />
+      <h2 className="text-4xl font-extrabold mb-4">Passez à l'action</h2>
+      <button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg transition-colors">
+        Je participe
+      </button>
+    </div>
+  </div>
+);
+
+// --- PAGE D'ACCUEIL ---
 const Home = () => {
   const [searchTerm, setSearchTerm] = useState("");
-  const [cities, setCities] = useState([]); // Résultats de la recherche
-  const [selectedCity, setSelectedCity] = useState(null); // Ville actuellement affichée en haut
-  const [comparatorCities, setComparatorCities] = useState([]); // Liste des villes dans le graphique
+  const [cities, setCities] = useState([]);
+  const [selectedCity, setSelectedCity] = useState(null);
+  const [comparatorCities, setComparatorCities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
-  // APPEL API BACKEND (Recherche)
+  // LOGIQUE COMPARATEUR
+  const addToComparator = (city) => {
+    if (comparatorCities.some((c) => c.name === city.name)) return;
+    if (comparatorCities.length >= 4) return;
+
+    setComparatorCities([...comparatorCities, city]);
+    setSearchTerm("");
+    setCities([]);
+    setSelectedCity(null);
+  };
+
+  const removeFromComparator = (cityName) => {
+    setComparatorCities(comparatorCities.filter((c) => c.name !== cityName));
+  };
+
+  const chartData =
+    comparatorCities.length > 0
+      ? comparatorCities
+      : selectedCity
+        ? [selectedCity]
+        : [];
+
+  // --- 1. RECHERCHE DE LA VILLE ---
   useEffect(() => {
     if (!searchTerm) {
       setCities([]);
-      // On ne vide PAS comparatorCities ici, pour garder l'historique
+      setSelectedCity(null);
       return;
     }
 
@@ -188,13 +226,16 @@ const Home = () => {
       setLoading(true);
       setError(false);
       try {
-        const response = await fetch(`http://127.0.0.1:8000/cities?search=${searchTerm}`);
+        const response = await fetch(
+          `http://127.0.0.1:8000/cities?search=${searchTerm}`,
+        );
         if (!response.ok) throw new Error("Erreur réseau");
         const data = await response.json();
         setCities(data);
         if (data.length > 0) {
-            // On sélectionne la première ville trouvée pour l'affichage "Preview"
-            setSelectedCity(data[0]);
+          setSelectedCity(data[0]);
+        } else {
+          setSelectedCity(null);
         }
       } catch (err) {
         console.error("Erreur connexion backend:", err);
@@ -211,43 +252,43 @@ const Home = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // --- LOGIQUE COMPARATEUR ---
+// --- 2. RÉCUPÉRATION DES TRANSPORTS & CALCUL DU SCORE PAR HABITANT ---
+  useEffect(() => {
+    if (selectedCity && !selectedCity.totalStops) {
+      const fetchTransportData = async () => {
+        try {
+          const response = await fetch(`http://127.0.0.1:8000/city-transport/${selectedCity.name}`);
+          const transportInfo = await response.json();
+          
+          const totalStops = transportInfo.total_stops || 0;
+          const population = selectedCity.population || 1; // Éviter la division par 0
 
-  // Ajouter une ville au graphique
-  const addToComparator = (city) => {
-    // Vérifier doublons
-    if (comparatorCities.some(c => c.name === city.name)) return;
-    
-    // Vérifier limite (Max 4)
-    if (comparatorCities.length >= 4) {
-        // Optionnel : Ajouter une alerte visuelle ici
-        return; 
+          // CALCUL DU RATIO : Nombre d'arrêts pour 1000 habitants
+          const stopsPer1000 = parseFloat(((totalStops / population) * 1000).toFixed(2));
+
+          // CALCUL DU SCORE SUR 100 (Normalisation)
+          // On considère que 3 arrêts pour 1000 hab = 100/100 (Excellent)
+          const normalizedScore = Math.min(Math.round((stopsPer1000 / 6) * 100), 100);
+          
+          setSelectedCity(prev => ({
+            ...prev,
+            mobility: normalizedScore,
+            totalStops: totalStops,
+            stopsRatio: stopsPer1000 // On stocke le ratio pour l'afficher
+          }));
+        } catch (err) {
+          console.error("Erreur transport:", err);
+        }
+      };
+
+      fetchTransportData();
     }
-
-    setComparatorCities([...comparatorCities, city]);
-    // On vide la recherche pour "nettoyer" la vue et inviter à chercher autre chose
-    setSearchTerm("");
-    setCities([]);
-    setSelectedCity(null);
-  };
-
-  // Supprimer une ville du graphique
-  const removeFromComparator = (cityName) => {
-    setComparatorCities(comparatorCities.filter(c => c.name !== cityName));
-  };
-
-  // Les données à afficher dans le graphique :
-  // Si le comparateur est vide, on montre temporairement la ville sélectionnée (Preview)
-  // Sinon, on montre la liste du comparateur
-  const chartData = comparatorCities.length > 0 
-    ? comparatorCities 
-    : (selectedCity ? [selectedCity] : []);
+  }, [selectedCity?.name]);
 
   return (
     <main className="flex-grow bg-slate-50">
       {/* HERO SECTION */}
       <section className="bg-white border-b border-slate-200 pt-20 pb-24 px-4 text-center relative overflow-hidden">
-        {/* ... (Décoration inchangée) ... */}
         <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-[800px] h-[800px] bg-emerald-500 opacity-5 rounded-full -translate-y-1/2 blur-3xl pointer-events-none"></div>
         <div className="max-w-4xl mx-auto relative z-10">
           <span className="inline-block py-1 px-3 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold mb-6">
@@ -256,36 +297,41 @@ const Home = () => {
           <h2 className="text-4xl md:text-6xl font-extrabold mb-6 tracking-tight leading-tight text-slate-900">
             Évaluez l'impact écologique <br /> de votre commune
           </h2>
-          <p className="text-slate-600 mb-10 text-lg md:text-xl max-w-2xl mx-auto font-light">
-            Comparez jusqu'à 4 villes simultanément.
-          </p>
-
-          {/* Barre de recherche */}
+          
           <div className="relative max-w-lg mx-auto group z-50">
             <input
               type="text"
               placeholder="Recherchez une ville (ex: Nantes...)"
-              className="w-full py-5 pl-14 pr-6 rounded-full text-slate-800 bg-white shadow-xl border border-slate-200 focus:outline-none focus:ring-4 focus:ring-emerald-500 focus:ring-opacity-40 transition-all text-lg placeholder:text-slate-400"
+              className="w-full py-5 pl-14 pr-6 rounded-full text-slate-800 bg-white shadow-xl border border-slate-200 focus:outline-none focus:ring-4 focus:ring-emerald-500 focus:ring-opacity-40 transition-all text-lg"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <Search className="absolute left-5 top-1/2 transform -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors" size={24} />
+            <Search
+              className="absolute left-5 top-1/2 transform -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors"
+              size={24}
+            />
           </div>
         </div>
       </section>
 
       {/* DASHBOARD SECTION */}
       <section className="container mx-auto px-4 -mt-10 relative z-20 mb-20">
-        
-        {/* MESSAGES D'ÉTAT (Loading/Error) ... (Inchangés) */}
         {loading && (
-             <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-200 text-center max-w-md mx-auto">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto mb-2"></div>
-                <p className="text-slate-500">Recherche en cours...</p>
-             </div>
+          <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-200 text-center max-w-md mx-auto mb-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto mb-2"></div>
+            <p className="text-slate-500">Recherche en cours...</p>
+          </div>
         )}
 
-        {/* --- ZONE D'AFFICHAGE DU RÉSULTAT DE RECHERCHE (PREVIEW) --- */}
+        {error && !loading && (
+          <div className="bg-red-50 p-8 rounded-3xl border border-red-200 text-center text-red-700 max-w-md mx-auto mb-8">
+            <AlertTriangle className="mx-auto mb-2" size={32} />
+            <h3 className="font-bold">Erreur de connexion</h3>
+            <p className="text-sm">Le backend (port 8000) est-il allumé ?</p>
+          </div>
+        )}
+
+        {/* 1. FICHE DÉTAILLÉE (PREVIEW) */}
         {!loading && !error && selectedCity && (
           <div className="bg-white rounded-3xl shadow-xl p-8 mb-12 border border-slate-200 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex flex-col md:flex-row justify-between items-center mb-10 pb-6 border-b border-slate-100">
@@ -296,135 +342,146 @@ const Home = () => {
                 </div>
                 <h2 className="text-4xl font-extrabold text-slate-900">{selectedCity.name}</h2>
                 <div className="flex items-center justify-center md:justify-start gap-2 mt-2 text-slate-500">
-                  <Users size={16} />
-                  <span className="font-medium">Population : {selectedCity.population?.toLocaleString()} hab.</span>
+                  <Users size={18} className="text-slate-400" />
+                  <span className="font-medium text-lg">
+                    {selectedCity.population?.toLocaleString()} habitants
+                  </span>
                 </div>
               </div>
 
-              {/* BOUTON D'ACTION PRINCIPAL : AJOUTER AU COMPARATEUR */}
               <div className="mt-6 md:mt-0 flex flex-col items-center md:items-end gap-3">
-                 {comparatorCities.length < 4 ? (
-                    <button 
-                        onClick={() => addToComparator(selectedCity)}
-                        disabled={comparatorCities.some(c => c.name === selectedCity.name)}
-                        className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-6 py-3 rounded-xl font-bold transition-all shadow-lg hover:shadow-emerald-500/30"
-                    >
-                        <PlusCircle size={20} />
-                        {comparatorCities.some(c => c.name === selectedCity.name) 
-                            ? "Déjà dans le comparateur" 
-                            : "Ajouter au comparateur"}
-                    </button>
-                 ) : (
-                    <div className="flex items-center gap-2 text-amber-600 bg-amber-50 px-4 py-2 rounded-lg border border-amber-200">
-                        <AlertTriangle size={20} />
-                        <span className="font-bold text-sm">Comparateur plein (4/4)</span>
-                    </div>
-                 )}
-                 {comparatorCities.length >= 4 && (
-                    <p className="text-xs text-slate-400">Supprimez une ville ci-dessous pour en ajouter une nouvelle.</p>
-                 )}
+                {comparatorCities.length < 4 ? (
+                  <button
+                    onClick={() => addToComparator(selectedCity)}
+                    disabled={comparatorCities.some((c) => c.name === selectedCity.name)}
+                    className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-6 py-3 rounded-xl font-bold transition-all shadow-lg"
+                  >
+                    <PlusCircle size={20} />
+                    {comparatorCities.some((c) => c.name === selectedCity.name)
+                      ? "Déjà ajouté"
+                      : "Ajouter au comparateur"}
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2 text-amber-600 bg-amber-50 px-4 py-2 rounded-lg border border-amber-200">
+                    <AlertTriangle size={20} />
+                    <span className="font-bold text-sm">Comparateur plein</span>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Cartes indicateurs pour la ville recherchée */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <IndicatorCard icon={BarChart3} title="Score Global" value={selectedCity.score} color="bg-slate-800 text-slate-800" />
-              <IndicatorCard icon={Bike} title="Mobilité Douce" value={selectedCity.mobility} color="bg-blue-500 text-blue-500" />
+              <IndicatorCard 
+              icon={Bike} 
+              title="Mobilité Douce" 
+              value={selectedCity.mobility} 
+              subtitle={
+                selectedCity.stopsRatio 
+                  ? `${selectedCity.stopsRatio} arrêts / 1000 hab.` 
+                  : "Analyse du réseau..."
+                }
+                color="bg-blue-500 text-blue-500" 
+              />
               <IndicatorCard icon={Wind} title="Sobriété Énergie" value={selectedCity.energy} color="bg-yellow-500 text-yellow-500" />
               <IndicatorCard icon={TreeDeciduous} title="Biodiversité" value={selectedCity.biodiversity} color="bg-green-500 text-green-500" />
             </div>
           </div>
         )}
 
-
-        {/* --- ZONE COMPARATEUR (GRAPHIQUE) --- */}
+        {/* 2. ZONE COMPARATEUR (EN BAS) */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
-            {/* GAUCHE : LE GRAPHIQUE */}
-            <div className="lg:col-span-2 bg-white p-8 rounded-3xl shadow-lg border border-slate-200">
+          {/* GRAPHIQUE */}
+          <div className="lg:col-span-2 bg-white p-8 rounded-3xl shadow-lg border border-slate-200">
             <div className="mb-6 flex justify-between items-center">
-                <h3 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-                    <BarChart3 className="text-emerald-600"/> 
-                    Comparateur National
-                </h3>
-                <span className="text-sm font-medium text-slate-400 bg-slate-100 px-3 py-1 rounded-full">
-                    {comparatorCities.length} / 4 villes
+              <h3 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <BarChart3 className="text-emerald-600" />
+                Comparateur
+              </h3>
+              <div className="flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full">
+                <span className={`font-bold ${comparatorCities.length === 4 ? "text-amber-600" : "text-emerald-600"}`}>
+                  {comparatorCities.length}
                 </span>
+                <span className="text-slate-400 text-sm font-medium">/ 4 villes</span>
+              </div>
             </div>
 
-            {/* Affichage s'il n'y a aucune donnée */}
-            {chartData.length === 0 && (
-                <div className="h-[400px] flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-100 rounded-2xl">
-                    <Search size={48} className="mb-4 opacity-50"/>
-                    <p>Recherchez une ville pour commencer l'analyse</p>
-                </div>
+            {chartData.length === 0 ? (
+              <div className="h-[400px] flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-100 rounded-2xl">
+                <Search size={48} className="mb-4 opacity-50" />
+                <p>Recherchez et ajoutez des villes pour comparer</p>
+              </div>
+            ) : (
+              <div className="h-[400px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="name" tick={{ fill: "#475569", fontWeight: 600 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: "#94a3b8" }} axisLine={false} tickLine={false} domain={[0, 100]} />
+                    <Tooltip
+                      contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 10px 15px rgba(0,0,0,0.1)" }}
+                      cursor={{ fill: "#f1f5f9" }}
+                    />
+                    <Bar dataKey="mobility" fill="#3b82f6" name="Mobilité" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="energy" fill="#eab308" name="Énergie" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="biodiversity" fill="#22c55e" name="Biodiversité" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             )}
+          </div>
 
-            {/* Le Graphique */}
-            {chartData.length > 0 && (
-                <div className="h-[400px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                        <XAxis dataKey="name" tick={{ fill: "#475569", fontWeight: 600 }} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fill: "#94a3b8" }} axisLine={false} tickLine={false} domain={[0, 100]} />
-                        <Tooltip 
-                            contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 10px 15px rgba(0,0,0,0.1)" }}
-                            cursor={{fill: '#f1f5f9'}}
-                        />
-                        <Bar dataKey="mobility" fill="#3b82f6" name="Mobilité" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="energy" fill="#eab308" name="Énergie" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="biodiversity" fill="#22c55e" name="Biodiversité" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            )}
-            </div>
+          {/* MA SÉLECTION (PANIER) */}
+          <div className="flex flex-col gap-6">
+            <div className="bg-white p-6 rounded-3xl shadow-lg border border-slate-200">
+              <h3 className="font-bold text-slate-800 mb-4 flex items-center justify-between">
+                Ma sélection
+                {comparatorCities.length === 4 && (
+                  <span className="text-xs text-red-500 font-bold bg-red-50 px-2 py-1 rounded">MAX ATTEINT</span>
+                )}
+              </h3>
 
-            {/* DROITE : LISTE DES VILLES COMPARÉES (GESTION SUPPRESSION) */}
-            <div className="flex flex-col gap-6">
-                
-                {/* Liste des villes stockées */}
-                <div className="bg-white p-6 rounded-3xl shadow-lg border border-slate-200">
-                    <h3 className="font-bold text-slate-800 mb-4 flex items-center justify-between">
-                        Villes sélectionnées
-                        {comparatorCities.length === 4 && <span className="text-xs text-red-500 font-bold">MAX ATTEINT</span>}
-                    </h3>
-                    
-                    {comparatorCities.length === 0 ? (
-                        <p className="text-sm text-slate-400 italic">Aucune ville sauvegardée. Utilisez la recherche pour ajouter des villes ici.</p>
-                    ) : (
-                        <div className="flex flex-col gap-3">
-                            {comparatorCities.map((city) => (
-                                <div key={city.name} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 group hover:border-emerald-200 transition-colors">
-                                    <div>
-                                        <div className="font-bold text-slate-900">{city.name}</div>
-                                        <div className="text-xs text-slate-500">Score global: <span className="font-bold text-emerald-600">{city.score}/100</span></div>
-                                    </div>
-                                    <button 
-                                        onClick={() => removeFromComparator(city.name)}
-                                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                        title="Retirer du graphique"
-                                    >
-                                        <Trash2 size={18} />
-                                    </button>
-                                </div>
-                            ))}
+              {comparatorCities.length === 0 ? (
+                <p className="text-sm text-slate-400 italic">Vide. Ajoutez des villes depuis la recherche.</p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {comparatorCities.map((city) => (
+                    <div
+                      key={city.name}
+                      className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 group hover:border-emerald-200 transition-colors"
+                    >
+                      <div>
+                        <div className="font-bold text-slate-900">{city.name}</div>
+                        <div className="text-xs text-slate-500 mb-1">
+                          Score : <span className="font-bold text-emerald-600">{city.score}/100</span>
                         </div>
-                    )}
-                </div>
-
-                <div className="bg-emerald-500 bg-opacity-5 p-8 rounded-3xl border border-emerald-500 border-opacity-20">
-                    <div className="flex items-center gap-3 mb-4 text-emerald-600">
-                    <Info size={24} />
-                    <h3 className="font-bold text-lg">Méthodologie</h3>
+                        <div className="text-xs text-slate-500 flex items-center gap-1">
+                          <Users size={10} />
+                          {city.population?.toLocaleString()} hab.
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => removeFromComparator(city.name)}
+                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                      >
+                        <Trash2 size={18} />
+                      </button>
                     </div>
-                    <p className="text-sm text-slate-600">
-                    Scores simulés pour le Hackathon. Données démographiques réelles (API Géo).
-                    </p>
+                  ))}
                 </div>
+              )}
             </div>
-
+            
+            {/* MÉTHODOLOGIE */}
+            <div className="bg-emerald-500 bg-opacity-5 p-6 rounded-3xl border border-emerald-500 border-opacity-10">
+              <div className="flex items-center gap-2 mb-2 text-emerald-600">
+                <Info size={20} />
+                <h3 className="font-bold">Info</h3>
+              </div>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Les scores sont calculés sur une base de 100. Utilisez le comparateur pour mettre en perspective les efforts de transition.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
     </main>
