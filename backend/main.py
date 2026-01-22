@@ -4,11 +4,11 @@ import os
 import random
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from transport_manager import init_db, get_city_transport, fetch_from_overpass, save_to_cache
+from transport_manager import init_db as init_transport_db, get_city_transport, fetch_from_overpass, save_to_cache
 
 app = FastAPI()
 
-#blocage des erreurs "CORS" transport en commun
+# Blocage des erreurs "CORS" transport en commun
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], 
@@ -16,7 +16,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-init_db()
+# Initialisation de la DB transport
+init_transport_db()
 
 # Pour éviter les galères de CORS avec React
 app.add_middleware(
@@ -85,20 +86,56 @@ def get_fake_score(seed, type_score):
     random.seed(f"{seed}_{type_score}") 
     return random.randint(30, 90)
 
+async def calcul_score_mobilite(city_name, pop):
+    """Calcule le vrai score de mobilité basé sur OSM (avec cache)"""
+    # 1. On regarde si on a déjà la donnée en local
+    data, status = get_city_transport(city_name)
+    
+    # 2. Si pas en cache, on appelle l'API Overpass
+    if status != "CACHE":
+        print(f"🌍 Appel API Overpass pour {city_name}...")
+        data = await fetch_from_overpass(city_name)
+        
+        if data:
+            # On enregistre pour la prochaine fois
+            save_to_cache(city_name, data)
+        else:
+            # Fallback si l'API échoue
+            return 50, 0, 0
+    else:
+        print(f"📦 Donnée chargée depuis le cache pour {city_name}")
+    
+    # 3. Calcul du score
+    total_stops = data.get("total_stops", 0)
+    
+    if pop < 1:
+        return 50, total_stops, 0
+    
+    # Ratio arrêts pour 1000 habitants
+    stops_per_1000 = (total_stops / pop) * 1000
+    
+    # Normalisation : 6 arrêts/1000 hab = 100/100
+    score = min(int((stops_per_1000 / 6) * 100), 100)
+    
+    print(f"🚌 {city_name}: {total_stops} arrêts, {stops_per_1000:.2f}/1000 hab -> Note {score}/100")
+    
+    return score, total_stops, round(stops_per_1000, 2)
+
 # --- ROUTES ---
 
-
-#routes pour le nombre d'habitant par ville
+# Routes pour le nombre d'habitant par ville
 @app.get("/cities")
-def search_cities(search: str = ""):
-    if not search: return []
+async def search_cities(search: str = ""):
+    if not search: 
+        return []
 
     try:
         # On tape l'API Géo (limit=3 pour le front)
         url = f"https://geo.api.gouv.fr/communes?nom={search}&fields=nom,code,population&boost=population&limit=3"
         res = requests.get(url, timeout=2).json()
-    except:
-        return [] # Si l'API Gouv est down
+    except Exception as e:
+        print(f"Erreur API Gouv: {e}")
+        return []  # Si l'API Gouv est down
 
     final_results = []
     print(f"Recherche pour : {search}")
@@ -111,39 +148,46 @@ def search_cities(search: str = ""):
         # 1. Vrai calcul Elec
         s_elec = calcul_score_elec(code, pop, nom)
         
-        # 2. Simulation pour le reste (pas le temps de faire les autres API)
-        s_air = get_fake_score(nom, "air")
-        s_eau = get_fake_score(nom, "eau")
+        # 2. VRAI calcul Mobilité (avec cache)
+        try:
+            s_mobility, total_stops, stops_ratio = await calcul_score_mobilite(nom, pop)
+        except Exception as e:
+            print(f"Erreur calcul mobilité pour {nom}: {e}")
+            # Fallback si erreur
+            s_mobility, total_stops, stops_ratio = 50, 0, 0
+        
+        # 3. Simulation pour le reste (pas le temps de faire les autres API)
+        s_bio = get_fake_score(nom, "bio")
 
         # Moyenne
-        total = int((s_elec + s_air + s_eau) / 3)
+        total = int((s_mobility + s_elec + s_bio) / 3)
 
         final_results.append({
             "name": nom,
             "population": pop,
             "score": total,
-            "mobility": s_air,
-            "energy": s_elec,  # La vraie data
-            "biodiversity": s_eau
+            "mobility": s_mobility,
+            "energy": s_elec,
+            "biodiversity": s_bio,
+            "totalStops": total_stops,
+            "stopsRatio": stops_ratio
         })
         
     return final_results
 
-#routes pour les transport en commun par ville
+# Routes pour les transport en commun par ville (LEGACY - plus besoin)
 @app.get("/city-transport/{city_name}")
 async def city_transport_api(city_name: str):
-    # 1. On regarde si on a déjà la donnée en local
+    """Route de compatibilité - préférez utiliser /cities directement"""
     data, status = get_city_transport(city_name)
     if status == "CACHE":
         print(f"📦 Donnée chargée depuis le cache pour {city_name}")
         return data
     
-    # 2. Sinon, on appelle l'API Overpass (OpenStreetMap)
-    print(f"🌐 Appel API Overpass pour {city_name}...")
+    print(f"🌍 Appel API Overpass pour {city_name}...")
     new_data = await fetch_from_overpass(city_name)
     
     if new_data:
-        # On enregistre pour la prochaine fois
         save_to_cache(city_name, new_data)
         return new_data
     

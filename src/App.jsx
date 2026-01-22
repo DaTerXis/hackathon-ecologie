@@ -14,7 +14,6 @@ import {
   Info,
   MapPin,
   BarChart3,
-  ChevronRight,
   BookOpen,
   Database,
   Send,
@@ -31,7 +30,6 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
-  Legend,
 } from "recharts";
 
 // --- COMPOSANT HEADER ---
@@ -120,7 +118,7 @@ const Manifesto = () => (
       </div>
       <div className="prose prose-lg text-slate-600 space-y-6">
         <p className="lead text-xl font-medium text-slate-800">
-          À l'approche des élections municipales de 2026, EcoPolis s'associe à
+          À l'approche des élections municipales de 2026, EcoPolis s'associe à 
           The Shifters pour réinventer le débat citoyen.
         </p>
         <p>
@@ -214,7 +212,7 @@ const Home = () => {
         ? [selectedCity]
         : [];
 
-  // --- 1. RECHERCHE DE LA VILLE ---
+  // --- RECHERCHE DE LA VILLE (TOUT EST DANS /cities MAINTENANT) ---
   useEffect(() => {
     if (!searchTerm) {
       setCities([]);
@@ -252,39 +250,6 @@ const Home = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-// --- 2. RÉCUPÉRATION DES TRANSPORTS & CALCUL DU SCORE PAR HABITANT ---
-  useEffect(() => {
-    if (selectedCity && !selectedCity.totalStops) {
-      const fetchTransportData = async () => {
-        try {
-          const response = await fetch(`http://127.0.0.1:8000/city-transport/${selectedCity.name}`);
-          const transportInfo = await response.json();
-          
-          const totalStops = transportInfo.total_stops || 0;
-          const population = selectedCity.population || 1; // Éviter la division par 0
-
-          // CALCUL DU RATIO : Nombre d'arrêts pour 1000 habitants
-          const stopsPer1000 = parseFloat(((totalStops / population) * 1000).toFixed(2));
-
-          // CALCUL DU SCORE SUR 100 (Normalisation)
-          // On considère que 3 arrêts pour 1000 hab = 100/100 (Excellent)
-          const normalizedScore = Math.min(Math.round((stopsPer1000 / 6) * 100), 100);
-          
-          setSelectedCity(prev => ({
-            ...prev,
-            mobility: normalizedScore,
-            totalStops: totalStops,
-            stopsRatio: stopsPer1000 // On stocke le ratio pour l'afficher
-          }));
-        } catch (err) {
-          console.error("Erreur transport:", err);
-        }
-      };
-
-      fetchTransportData();
-    }
-  }, [selectedCity?.name]);
-
   return (
     <main className="flex-grow bg-slate-50">
       {/* HERO SECTION */}
@@ -310,6 +275,48 @@ const Home = () => {
               className="absolute left-5 top-1/2 transform -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors"
               size={24}
             />
+            
+            {/* DROPDOWN AUTOCOMPLÉTION */}
+            {searchTerm && cities.length > 0 && (
+              <div className="absolute top-full mt-2 w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                {cities.map((city, index) => (
+                  <button
+                    key={city.name}
+                    onClick={() => {
+                      setSelectedCity(city);
+                      setSearchTerm("");
+                      setCities([]);
+                    }}
+                    className={`w-full text-left px-6 py-4 hover:bg-emerald-50 transition-colors border-b border-slate-100 last:border-b-0 ${
+                      index === 0 ? "bg-emerald-50 bg-opacity-50" : ""
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="font-bold text-slate-900">{city.name}</div>
+                        <div className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                          <Users size={12} />
+                          {city.population?.toLocaleString()} habitants
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="text-right">
+                          <div className="text-sm font-bold text-emerald-600">
+                            {city.score}/100
+                          </div>
+                          <div className="text-xs text-slate-400">Score global</div>
+                        </div>
+                        <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center">
+                          <span className="text-lg font-extrabold text-emerald-600">
+                            {city.score}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -372,13 +379,13 @@ const Home = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <IndicatorCard 
-              icon={Bike} 
-              title="Mobilité Douce" 
-              value={selectedCity.mobility} 
-              subtitle={
-                selectedCity.stopsRatio 
-                  ? `${selectedCity.stopsRatio} arrêts / 1000 hab.` 
-                  : "Analyse du réseau..."
+                icon={Bike} 
+                title="Mobilité Douce" 
+                value={selectedCity.mobility} 
+                subtitle={
+                  selectedCity.stopsRatio 
+                    ? `${selectedCity.stopsRatio} arrêts / 1000 hab.` 
+                    : "Calcul en cours..."
                 }
                 color="bg-blue-500 text-blue-500" 
               />
@@ -478,7 +485,7 @@ const Home = () => {
                 <h3 className="font-bold">Info</h3>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Les scores sont calculés sur une base de 100. Utilisez le comparateur pour mettre en perspective les efforts de transition.
+                Les scores sont calculés sur une base de 100. Les données transport sont mises en cache pour 14 jours.
               </p>
             </div>
           </div>
