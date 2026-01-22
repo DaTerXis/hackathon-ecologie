@@ -132,15 +132,18 @@ async def search_cities(search: str = ""):
     try:
         # On tape l'API Géo (limit=3 pour le front)
         url = f"https://geo.api.gouv.fr/communes?nom={search}&fields=nom,code,population&boost=population&limit=3"
-        res = requests.get(url, timeout=2).json()
+        res = requests.get(url, timeout=3).json()
     except Exception as e:
         print(f"Erreur API Gouv: {e}")
-        return []  # Si l'API Gouv est down
+        return []
 
     final_results = []
-    print(f"Recherche pour : {search}")
+    print(f"🔍 Recherche pour : {search}")
 
-    for city in res:
+    # Traitement parallèle des villes pour gagner du temps
+    import asyncio
+    
+    async def process_city(city):
         nom = city['nom']
         code = str(city['code'])
         pop = city.get('population', 0)
@@ -148,30 +151,29 @@ async def search_cities(search: str = ""):
         # 1. Vrai calcul Elec
         s_elec = calcul_score_elec(code, pop, nom)
         
-        # 2. VRAI calcul Mobilité (avec cache)
+        # 2. VRAI calcul Mobilité (avec cache) - en parallèle
         try:
             s_mobility, total_stops, stops_ratio = await calcul_score_mobilite(nom, pop)
         except Exception as e:
-            print(f"Erreur calcul mobilité pour {nom}: {e}")
-            # Fallback si erreur
+            print(f"⚠️ Erreur mobilité pour {nom}: {e}")
             s_mobility, total_stops, stops_ratio = 50, 0, 0
         
-        # 3. Simulation pour le reste (pas le temps de faire les autres API)
-        s_bio = get_fake_score(nom, "bio")
 
         # Moyenne
-        total = int((s_mobility + s_elec + s_bio) / 3)
+        total = int((s_mobility + s_elec) / 2)
 
-        final_results.append({
+        return {
             "name": nom,
             "population": pop,
             "score": total,
             "mobility": s_mobility,
             "energy": s_elec,
-            "biodiversity": s_bio,
             "totalStops": total_stops,
             "stopsRatio": stops_ratio
-        })
+        }
+    
+    # Traitement en parallèle de toutes les villes
+    final_results = await asyncio.gather(*[process_city(city) for city in res])
         
     return final_results
 
