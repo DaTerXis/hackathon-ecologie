@@ -69,7 +69,7 @@ def calcul_score_elec(code, pop, name):
         ratio = conso / pop
         
         # Règle simple : 2 MWh/hab = Top (100), 12 = Nul (0)
-        score = 100 - ((ratio - 2) * 10)
+        score = ((ratio - 2) * 10)
         
         # On borne entre 0 et 100 pour pas casser l'affichage
         final = int(max(0, min(100, score)))
